@@ -34,8 +34,8 @@ AC4 | 被挂节点均为用户任务 | 4/4 | 4/4 | PASS | spec:nodes attached_to
 AC4 | 超时指向招商主管 | target.lane==sales_lead | sales_lead | PASS | edges timer_sla->t_timeout
 AC4 | 超时是非中断分支(不改状态) | note 含 非中断 | 含 | PASS | spec:nodes note
 AC4 | 定时器与任务用关联线相连 | >=1 条 dashed | 1 | PASS | spec:edges kind=association
-ART | 产物存在 after-sign-handover.png | >0 字节 | 252573 | PASS | dist/after-sign-handover.png
-ART | 产物存在 after-sign-handover.pdf | >0 字节 | 41052 | PASS | dist/after-sign-handover.pdf
+ART | 产物存在 after-sign-handover.png | >0 字节 | 252165 | PASS | dist/after-sign-handover.png
+ART | 产物存在 after-sign-handover.pdf | >0 字节 | 41018 | PASS | dist/after-sign-handover.pdf
 ART | 产物存在 after-sign-handover.drawio | >0 字节 | 24370 | PASS | dist/after-sign-handover.drawio
 ART | PNG 像素尺寸 | 宽>=2400 高>=1000 | 3823x1347 | PASS | dist/after-sign-handover.png
 ART | drawio 可解析且含全部节点 | vertex>=33 | 46 | PASS | dist/after-sign-handover.drawio
