@@ -1,0 +1,49 @@
+# AC 证据日志（python tools/verify.py 生成，勿手改）
+# 生成时间由 git 提交号与文件大小固定；本文件为机器可复核证据
+
+AC | 检查项 | 期望 | 实测 | 结论 | 证据
+--- | --- | --- | --- | --- | ---
+AC1 | 岗位泳道数 | >=7 | 7 | PASS | spec/handover-flow.yaml:lanes
+AC1 | 泳道覆盖七岗位 | set==7 岗位 | 7 | PASS | spec:lanes ids=sales,sales_lead,member_manager,front_desk,operations,finance,platform
+AC1 | 并行网关数 | >=2 | 2 | PASS | spec:nodes type=parallel_gateway
+AC1 | 排他网关数 | >=2 | 6 | PASS | spec:nodes type=exclusive_gateway
+AC1 | 并行 fork 四路分发 | 1 个网关 4 条出边 | 1 | PASS | edges from gw_fork
+AC1 | 并行 join 四路齐到 | 1 个网关 4 条入边 | 1 | PASS | edges to gw_join
+AC1 | 排他汇合接四路缺项 | 1 个网关 4 条入边 | 1 | PASS | edges to gw_merge
+AC1 | 缺项退回回到草稿 | >=2 条回退边(补字段/退回补充) | 2 | PASS | edges to s_draft from t_fill,t_replenish
+AC1 | 缺项分支标注否 | >=4 条 否·缺项 | 5 | PASS | spec:edges label^否
+AC1 | 图中节点/边数(渲染后) | nodes==26 edges==33 | nodes=26 edges=33 | PASS | dist/after-sign-handover.graph.json
+AC2 | 字段数 | >=10 | 17 | PASS | spec:fields
+AC2 | 字段ID唯一 | 无重复 | True | PASS | spec:fields ids
+AC2 | 特殊承诺字段存在 | special_commitment required=true | True | PASS | spec:fields special_commitment
+AC2 | 每个字段有类型/校验/来源 | ==17 | 17 | PASS | spec:fields rule,source,dtype
+AC2 | 必填字段数 | >=8 | 14 | PASS | spec:fields required=true
+AC3 | 检查清单方数 | ==4 | 4 | PASS | spec:checklists
+AC3 | 每方检查项数 | 每方>=5 | 6,6,6,6 | PASS | spec:checklists items
+AC3 | 检查项总数 | >=20 | 24 | PASS | spec:checklists items total
+AC3 | 四方均有岗位名 | ==4 | 4 | PASS | spec:checklists name
+AC3 | 每项有判定规则与不通过处理 | 全部齐备 | 齐备 | PASS | spec:checklists items rule/on_fail
+AC3 | 四方检查均落在真实泳道 | checklist.id 均在 lanes.id 内 | ['finance', 'front_desk', 'member_manager', 'operations'] | PASS | spec:lanes vs checklists
+AC4 | 状态枚举数 | ==5 | 5 | PASS | spec:statuses
+AC4 | 状态取值 | ==draft,pending,partially_confirmed,returned,completed | completed,draft,partially_confirmed,pending,returned | PASS | spec:statuses code
+AC4 | 状态项字段完整 | 每项有 name/enter/leave/actions 共 5 | 5 | PASS | spec:statuses
+AC4 | 迁移两端均在枚举内 | 全部合法 | 合法 | PASS | spec:transitions
+AC4 | 边界定时事件数 | >=1 | 1 | PASS | spec:nodes type=boundary_timer
+AC4 | 定时事件挂在确认任务上 | attached_to==4 个确认任务 | 4 | PASS | spec:nodes timer_sla
+AC4 | 被挂节点均为用户任务 | 4/4 | 4/4 | PASS | spec:nodes attached_to
+AC4 | 超时指向招商主管 | target.lane==sales_lead | sales_lead | PASS | edges timer_sla->t_timeout
+AC4 | 超时是非中断分支(不改状态) | note 含 非中断 | 含 | PASS | spec:nodes note
+AC4 | 定时器与任务用关联线相连 | >=1 条 dashed | 1 | PASS | spec:edges kind=association
+ART | 产物存在 after-sign-handover.png | >0 字节 | 252573 | PASS | dist/after-sign-handover.png
+ART | 产物存在 after-sign-handover.pdf | >0 字节 | 41052 | PASS | dist/after-sign-handover.pdf
+ART | 产物存在 after-sign-handover.drawio | >0 字节 | 24370 | PASS | dist/after-sign-handover.drawio
+ART | PNG 像素尺寸 | 宽>=2400 高>=1000 | 3823x1347 | PASS | dist/after-sign-handover.png
+ART | drawio 可解析且含全部节点 | vertex>=33 | 46 | PASS | dist/after-sign-handover.drawio
+ART | drawio 含全部连线 | edge>=33 | 33 | PASS | dist/after-sign-handover.drawio
+DOC | 文档表格行数 步骤说明表.md | >=28 | 28 | PASS | docs/步骤说明表.md
+DOC | 文档表格行数 交接单字段清单.md | >=17 | 19 | PASS | docs/交接单字段清单.md
+DOC | 文档表格行数 四方接收检查清单.md | >=30 | 32 | PASS | docs/四方接收检查清单.md
+DOC | 文档表格行数 交接单状态枚举表.md | >=12 | 18 | PASS | docs/交接单状态枚举表.md
+DOC | 文档表格行数 修订记录.md | >=7 | 7 | PASS | docs/修订记录.md
+
+TOTAL=42 PASS=42 FAIL=0

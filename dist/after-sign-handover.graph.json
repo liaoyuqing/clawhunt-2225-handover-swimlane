@@ -1,0 +1,1228 @@
+{
+ "meta": {
+  "order_id": 2225,
+  "code": "S1-BP-011",
+  "title": "签约后内部交接流程泳道图",
+  "version": "v1.0",
+  "start_event": "合同签署完成",
+  "end_state": "四方确认完成，会员经理成为该会员企业的主责人，招商保留只读权限",
+  "status_field": "交接单状态",
+  "working_day": "1 个工作日按 8 工作小时计，节假日顺延",
+  "revision_sources": [
+   {
+    "ref": "工单 2225 需求原文（problem.description）",
+    "kind": "需求",
+    "applied": true
+   },
+   {
+    "ref": "核心团队访谈纪要 / SOP 卡片",
+    "kind": "访谈",
+    "applied": false,
+    "note": "本单未随单提供；收到后按 revisions 逐条覆盖并在 docs/修订记录.md 标注来源与日期"
+   }
+  ]
+ },
+ "lanes": [
+  {
+   "id": "sales",
+   "name": "招商",
+   "actor": "招商业务员",
+   "duty": "发起交接单、补齐缺项、保留只读权限",
+   "index": 0
+  },
+  {
+   "id": "sales_lead",
+   "name": "招商主管",
+   "actor": "招商主管",
+   "duty": "接收超时提醒、催办并承担超时责任",
+   "index": 1
+  },
+  {
+   "id": "member_manager",
+   "name": "会员经理",
+   "actor": "会员经理",
+   "duty": "确认接收并成为主责人、维护客户档案",
+   "index": 2
+  },
+  {
+   "id": "front_desk",
+   "name": "前台",
+   "actor": "前台",
+   "duty": "确认接待、门禁与访客信息可执行",
+   "index": 3
+  },
+  {
+   "id": "operations",
+   "name": "运营",
+   "actor": "运营专员",
+   "duty": "确认场地、设施与入驻排期可执行",
+   "index": 4
+  },
+  {
+   "id": "finance",
+   "name": "财务",
+   "actor": "财务专员",
+   "duty": "确认金额、账期、押金与开票信息",
+   "index": 5
+  },
+  {
+   "id": "platform",
+   "name": "会员空间平台",
+   "actor": "系统（工作流引擎）",
+   "duty": "校验字段、驱动网关、记录状态与完成时间、定时提醒",
+   "index": 6
+  }
+ ],
+ "nodes": [
+  {
+   "id": "start",
+   "type": "start_event",
+   "lane": "sales",
+   "col": 0,
+   "label": "合同签署完成",
+   "output": "交接计时 T+0 开始；合同与特殊承诺原件归档",
+   "note": "起点事件。签约当日记为第 0 个工作日",
+   "kind": "start_event",
+   "cx": 2.7199999999999998,
+   "cy": 1.6,
+   "lane_ix": 0,
+   "w": 0.32,
+   "h": 0.32
+  },
+  {
+   "id": "t_initiate",
+   "type": "user_task",
+   "lane": "sales",
+   "col": 1,
+   "label": "发起交接单",
+   "sla": "签约后 24 小时内",
+   "input": "已签署合同、报价单、折扣审批单",
+   "output": "交接单（草稿），17 个字段",
+   "state": "无 -> 草稿",
+   "branch": "超过 24 小时未发起：平台每日 10:00 推送未发起清单给招商主管",
+   "note": "所有口头承诺必须逐条写入「特殊承诺」字段，不允许只写「按沟通执行」",
+   "kind": "user_task",
+   "cx": 4.16,
+   "cy": 1.6,
+   "lane_ix": 0,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "s_draft",
+   "type": "service_task",
+   "lane": "platform",
+   "col": 2,
+   "label": "生成交接单\n并校验字段",
+   "input": "招商提交的表单快照",
+   "output": "校验结果（缺项清单 / 通过）",
+   "state": "草稿",
+   "note": "校验 12 个必填字段、金额与折扣一致性、入驻日期不早于合同起始日",
+   "kind": "service_task",
+   "cx": 5.6,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "gw_fields",
+   "type": "exclusive_gateway",
+   "lane": "platform",
+   "col": 3,
+   "label": "必填项齐全？",
+   "note": "排他网关：是/否 二选一，不允许两路同时成立",
+   "kind": "exclusive_gateway",
+   "cx": 7.04,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 0.38,
+   "h": 0.38
+  },
+  {
+   "id": "t_fill",
+   "type": "user_task",
+   "lane": "sales",
+   "col": 3,
+   "label": "补齐缺失字段",
+   "sla": "退回后 1 个工作日内",
+   "input": "平台缺项清单",
+   "output": "补齐后的草稿",
+   "state": "草稿",
+   "branch": "连续 2 次校验不通过：升级招商主管人工核对",
+   "kind": "user_task",
+   "cx": 7.04,
+   "cy": 1.6,
+   "lane_ix": 0,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "s_submit",
+   "type": "service_task",
+   "lane": "platform",
+   "col": 4,
+   "label": "提交交接单",
+   "input": "校验通过的草稿",
+   "output": "四方待办任务 + 1 个工作日确认计时",
+   "state": "草稿 -> 待确认",
+   "note": "提交即锁定字段；需修改须走退回流程",
+   "kind": "service_task",
+   "cx": 8.48,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "gw_fork",
+   "type": "parallel_gateway",
+   "lane": "platform",
+   "col": 5,
+   "label": "并行网关·四方同时接收",
+   "note": "并行网关（fork）：一次性产生 4 个待办，四份检查清单互不阻塞",
+   "kind": "parallel_gateway",
+   "cx": 9.92,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 0.38,
+   "h": 0.38
+  },
+  {
+   "id": "t_confirm_mm",
+   "type": "user_task",
+   "lane": "member_manager",
+   "col": 6,
+   "label": "会员经理确认接收",
+   "sla": "1 个工作日",
+   "party": "会员经理",
+   "checklist_ref": "member_manager",
+   "input": "交接单 + 会员经理检查清单（6 项）",
+   "output": "确认结论（齐全 / 缺项清单）",
+   "state": "待确认 -> 部分确认",
+   "kind": "user_task",
+   "cx": 11.360000000000001,
+   "cy": 3.6,
+   "lane_ix": 2,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "t_confirm_fd",
+   "type": "user_task",
+   "lane": "front_desk",
+   "col": 6,
+   "label": "前台确认接收",
+   "sla": "1 个工作日",
+   "party": "前台",
+   "checklist_ref": "front_desk",
+   "input": "交接单 + 前台检查清单（6 项）",
+   "output": "确认结论（齐全 / 缺项清单）",
+   "state": "待确认 -> 部分确认",
+   "kind": "user_task",
+   "cx": 11.360000000000001,
+   "cy": 4.6,
+   "lane_ix": 3,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "t_confirm_op",
+   "type": "user_task",
+   "lane": "operations",
+   "col": 6,
+   "label": "运营确认接收",
+   "sla": "1 个工作日",
+   "party": "运营",
+   "checklist_ref": "operations",
+   "input": "交接单 + 运营检查清单（6 项）",
+   "output": "确认结论（齐全 / 缺项清单）",
+   "state": "待确认 -> 部分确认",
+   "kind": "user_task",
+   "cx": 11.360000000000001,
+   "cy": 5.6,
+   "lane_ix": 4,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "t_confirm_fin",
+   "type": "user_task",
+   "lane": "finance",
+   "col": 6,
+   "label": "财务确认接收",
+   "sla": "1 个工作日",
+   "party": "财务",
+   "checklist_ref": "finance",
+   "input": "交接单 + 财务检查清单（6 项）",
+   "output": "确认结论（齐全 / 缺项清单）",
+   "state": "待确认 -> 部分确认",
+   "kind": "user_task",
+   "cx": 11.360000000000001,
+   "cy": 6.6,
+   "lane_ix": 5,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "gw_check_mm",
+   "type": "exclusive_gateway",
+   "lane": "member_manager",
+   "col": 7,
+   "label": "检查清单齐全？",
+   "party": "会员经理",
+   "note": "每方独立排他网关；任一方为「否」即触发退回，不必等其他三方",
+   "kind": "exclusive_gateway",
+   "cx": 12.8,
+   "cy": 3.6,
+   "lane_ix": 2,
+   "w": 0.38,
+   "h": 0.38
+  },
+  {
+   "id": "gw_check_fd",
+   "type": "exclusive_gateway",
+   "lane": "front_desk",
+   "col": 7,
+   "label": "检查清单齐全？",
+   "party": "前台",
+   "note": "同上",
+   "kind": "exclusive_gateway",
+   "cx": 12.8,
+   "cy": 4.6,
+   "lane_ix": 3,
+   "w": 0.38,
+   "h": 0.38
+  },
+  {
+   "id": "gw_check_op",
+   "type": "exclusive_gateway",
+   "lane": "operations",
+   "col": 7,
+   "label": "检查清单齐全？",
+   "party": "运营",
+   "note": "同上",
+   "kind": "exclusive_gateway",
+   "cx": 12.8,
+   "cy": 5.6,
+   "lane_ix": 4,
+   "w": 0.38,
+   "h": 0.38
+  },
+  {
+   "id": "gw_check_fin",
+   "type": "exclusive_gateway",
+   "lane": "finance",
+   "col": 7,
+   "label": "检查清单齐全？",
+   "party": "财务",
+   "note": "同上",
+   "kind": "exclusive_gateway",
+   "cx": 12.8,
+   "cy": 6.6,
+   "lane_ix": 5,
+   "w": 0.38,
+   "h": 0.38
+  },
+  {
+   "id": "timer_sla",
+   "type": "boundary_timer",
+   "lane": "sales_lead",
+   "col": 7,
+   "label": "定时事件·1 个工作日",
+   "sla": "PT1B（8 工作小时）",
+   "attached_to": [
+    "t_confirm_mm",
+    "t_confirm_fd",
+    "t_confirm_op",
+    "t_confirm_fin"
+   ],
+   "note": "非中断边界定时事件；只发提醒与记超时，不改变交接单状态、不撤销待办",
+   "kind": "boundary_timer",
+   "cx": 12.8,
+   "cy": 2.6,
+   "lane_ix": 1,
+   "w": 0.32,
+   "h": 0.32
+  },
+  {
+   "id": "gw_merge",
+   "type": "exclusive_gateway",
+   "lane": "platform",
+   "col": 8,
+   "label": "排他网关·任一方缺项",
+   "note": "排他网关（merge）：4 路缺项先到先退，只走一条退回路径",
+   "kind": "exclusive_gateway",
+   "cx": 14.24,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 0.38,
+   "h": 0.38
+  },
+  {
+   "id": "t_replenish",
+   "type": "user_task",
+   "lane": "sales",
+   "col": 8,
+   "label": "退回补充并重提",
+   "sla": "1 个工作日内",
+   "input": "缺项清单（含提出方与提出时间）",
+   "output": "补齐后的交接单（沿原单重提，不新建单）",
+   "state": "待确认/部分确认 -> 已退回 -> 待确认",
+   "branch": "客户侧原因无法补齐：招商主管确认后挂起，交接单保持「已退回」并每日提醒",
+   "kind": "user_task",
+   "cx": 14.24,
+   "cy": 1.6,
+   "lane_ix": 0,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "t_timeout",
+   "type": "user_task",
+   "lane": "sales_lead",
+   "col": 8,
+   "label": "超时提醒招商主管",
+   "input": "定时事件触发通知（含超时方与已等待时长）",
+   "output": "催办动作与超时记录",
+   "note": "定时事件指向本岗位；超时不停表、不阻断确认",
+   "kind": "user_task",
+   "cx": 14.24,
+   "cy": 2.6,
+   "lane_ix": 1,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "s_log_timeout",
+   "type": "service_task",
+   "lane": "platform",
+   "col": 9,
+   "label": "记录超时并继续催办",
+   "terminal": true,
+   "input": "招商主管催办动作",
+   "output": "超时台账记录（交接单号、超时方、时长、催办人）",
+   "note": "非中断分支终点：记录完成后本分支结束，主流程继续等待四方确认",
+   "kind": "service_task",
+   "cx": 15.68,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "gw_join",
+   "type": "parallel_gateway",
+   "lane": "platform",
+   "col": 10,
+   "label": "并行网关·四方全部确认",
+   "note": "并行网关（join）：4 路「齐全」全部到达才放行，缺一路即等待",
+   "kind": "parallel_gateway",
+   "cx": 17.119999999999997,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 0.38,
+   "h": 0.38
+  },
+  {
+   "id": "s_record",
+   "type": "service_task",
+   "lane": "platform",
+   "col": 11,
+   "label": "记录交接完成时间",
+   "input": "4 条确认完成事件",
+   "output": "交接完成时间戳、四方确认人、确认用时",
+   "state": "部分确认 -> 已完成",
+   "kind": "service_task",
+   "cx": 18.56,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "s_owner",
+   "type": "service_task",
+   "lane": "platform",
+   "col": 12,
+   "label": "切换主责人与权限",
+   "input": "已完成的交接单",
+   "output": "会员经理 = 主责人；招商 = 只读；审计日志一条",
+   "note": "主责人切换与完成时间在同一事务内提交，失败则整体回滚",
+   "kind": "service_task",
+   "cx": 20.0,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "timer_3d",
+   "type": "timer_event",
+   "lane": "platform",
+   "col": 13,
+   "label": "定时事件·入驻日前 3 天",
+   "sla": "T-3 天 09:00",
+   "note": "依据计划入驻日期计算；入驻日期变更时重算",
+   "kind": "timer_event",
+   "cx": 21.439999999999998,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 0.32,
+   "h": 0.32
+  },
+  {
+   "id": "t_remind",
+   "type": "service_task",
+   "lane": "platform",
+   "col": 14,
+   "label": "推送入驻提醒",
+   "input": "入驻前 3 天定时事件",
+   "output": "会员经理与前台各一条待办 + 站内信",
+   "note": "提醒内容含房间号、入驻日、待办清单",
+   "kind": "service_task",
+   "cx": 22.88,
+   "cy": 7.6,
+   "lane_ix": 6,
+   "w": 1.06,
+   "h": 0.58
+  },
+  {
+   "id": "end",
+   "type": "end_event",
+   "lane": "member_manager",
+   "col": 15,
+   "label": "交接完成·会员经理主责",
+   "note": "终点：所有接收方确认，会员经理成为主责人",
+   "kind": "end_event",
+   "cx": 24.319999999999997,
+   "cy": 3.6,
+   "lane_ix": 2,
+   "w": 0.32,
+   "h": 0.32
+  }
+ ],
+ "edges": [
+  {
+   "from": "start",
+   "to": "t_initiate",
+   "label": "签约完成",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     2.88,
+     1.6
+    ],
+    [
+     3.63,
+     1.6
+    ]
+   ]
+  },
+  {
+   "from": "t_initiate",
+   "to": "s_draft",
+   "label": "提交表单",
+   "kind": "sequence",
+   "style": "vert",
+   "points": [
+    [
+     4.16,
+     1.8900000000000001
+    ],
+    [
+     5.6,
+     1.8900000000000001
+    ],
+    [
+     5.6,
+     7.31
+    ]
+   ]
+  },
+  {
+   "from": "s_draft",
+   "to": "gw_fields",
+   "label": "",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     6.13,
+     7.6
+    ],
+    [
+     6.85,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_fields",
+   "to": "s_submit",
+   "label": "是·齐全",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     7.23,
+     7.6
+    ],
+    [
+     7.95,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_fields",
+   "to": "t_fill",
+   "label": "否·缺项",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     7.23,
+     7.6
+    ],
+    [
+     7.76,
+     7.6
+    ],
+    [
+     7.76,
+     1.6
+    ],
+    [
+     6.51,
+     1.6
+    ]
+   ]
+  },
+  {
+   "from": "t_fill",
+   "to": "s_draft",
+   "label": "补齐后重校验",
+   "kind": "sequence",
+   "style": "loop_left",
+   "points": [
+    [
+     6.51,
+     1.6
+    ],
+    [
+     6.32,
+     1.6
+    ],
+    [
+     6.32,
+     7.6
+    ],
+    [
+     6.13,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "s_submit",
+   "to": "gw_fork",
+   "label": "状态=待确认",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     9.01,
+     7.6
+    ],
+    [
+     9.73,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_fork",
+   "to": "t_confirm_mm",
+   "label": "发放检查清单",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     10.11,
+     7.6
+    ],
+    [
+     10.64,
+     7.6
+    ],
+    [
+     10.64,
+     3.6
+    ],
+    [
+     10.830000000000002,
+     3.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_fork",
+   "to": "t_confirm_fd",
+   "label": "",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     10.11,
+     7.6
+    ],
+    [
+     10.64,
+     7.6
+    ],
+    [
+     10.64,
+     4.6
+    ],
+    [
+     10.830000000000002,
+     4.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_fork",
+   "to": "t_confirm_op",
+   "label": "",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     10.11,
+     7.6
+    ],
+    [
+     10.64,
+     7.6
+    ],
+    [
+     10.64,
+     5.6
+    ],
+    [
+     10.830000000000002,
+     5.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_fork",
+   "to": "t_confirm_fin",
+   "label": "",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     10.11,
+     7.6
+    ],
+    [
+     10.64,
+     7.6
+    ],
+    [
+     10.64,
+     6.6
+    ],
+    [
+     10.830000000000002,
+     6.6
+    ]
+   ]
+  },
+  {
+   "from": "t_confirm_mm",
+   "to": "gw_check_mm",
+   "label": "",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     11.89,
+     3.6
+    ],
+    [
+     12.610000000000001,
+     3.6
+    ]
+   ]
+  },
+  {
+   "from": "t_confirm_fd",
+   "to": "gw_check_fd",
+   "label": "",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     11.89,
+     4.6
+    ],
+    [
+     12.610000000000001,
+     4.6
+    ]
+   ]
+  },
+  {
+   "from": "t_confirm_op",
+   "to": "gw_check_op",
+   "label": "",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     11.89,
+     5.6
+    ],
+    [
+     12.610000000000001,
+     5.6
+    ]
+   ]
+  },
+  {
+   "from": "t_confirm_fin",
+   "to": "gw_check_fin",
+   "label": "",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     11.89,
+     6.6
+    ],
+    [
+     12.610000000000001,
+     6.6
+    ]
+   ]
+  },
+  {
+   "from": "t_confirm_mm",
+   "to": "timer_sla",
+   "label": "四方共用 1 个工作日",
+   "kind": "association",
+   "style": "assoc_up",
+   "points": [
+    [
+     11.360000000000001,
+     3.31
+    ],
+    [
+     11.360000000000001,
+     2.6
+    ],
+    [
+     12.64,
+     2.6
+    ]
+   ]
+  },
+  {
+   "from": "timer_sla",
+   "to": "t_timeout",
+   "label": "超时触发",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     12.96,
+     2.6
+    ],
+    [
+     13.71,
+     2.6
+    ]
+   ]
+  },
+  {
+   "from": "t_timeout",
+   "to": "s_log_timeout",
+   "label": "催办并记录",
+   "kind": "sequence",
+   "style": "vert",
+   "points": [
+    [
+     14.24,
+     2.89
+    ],
+    [
+     15.68,
+     2.89
+    ],
+    [
+     15.68,
+     7.31
+    ]
+   ]
+  },
+  {
+   "from": "gw_check_mm",
+   "to": "gw_join",
+   "label": "是·齐全",
+   "kind": "sequence",
+   "style": "fan_in_left",
+   "points": [
+    [
+     12.99,
+     3.6
+    ],
+    [
+     16.279999999999998,
+     3.6
+    ],
+    [
+     16.279999999999998,
+     7.6
+    ],
+    [
+     16.929999999999996,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_check_fd",
+   "to": "gw_join",
+   "label": "是·齐全",
+   "kind": "sequence",
+   "style": "fan_in_left",
+   "points": [
+    [
+     12.99,
+     4.6
+    ],
+    [
+     16.36,
+     4.6
+    ],
+    [
+     16.36,
+     7.6
+    ],
+    [
+     16.929999999999996,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_check_op",
+   "to": "gw_join",
+   "label": "是·齐全",
+   "kind": "sequence",
+   "style": "fan_in_left",
+   "points": [
+    [
+     12.99,
+     5.6
+    ],
+    [
+     16.439999999999998,
+     5.6
+    ],
+    [
+     16.439999999999998,
+     7.6
+    ],
+    [
+     16.929999999999996,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_check_fin",
+   "to": "gw_join",
+   "label": "是·齐全",
+   "kind": "sequence",
+   "style": "fan_in_left",
+   "points": [
+    [
+     12.99,
+     6.6
+    ],
+    [
+     16.52,
+     6.6
+    ],
+    [
+     16.52,
+     7.6
+    ],
+    [
+     16.929999999999996,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_check_mm",
+   "to": "gw_merge",
+   "label": "否·缺项",
+   "kind": "sequence",
+   "style": "fan_in_left",
+   "points": [
+    [
+     12.99,
+     3.6
+    ],
+    [
+     13.4,
+     3.6
+    ],
+    [
+     13.4,
+     7.6
+    ],
+    [
+     14.05,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_check_fd",
+   "to": "gw_merge",
+   "label": "否·缺项",
+   "kind": "sequence",
+   "style": "fan_in_left",
+   "points": [
+    [
+     12.99,
+     4.6
+    ],
+    [
+     13.48,
+     4.6
+    ],
+    [
+     13.48,
+     7.6
+    ],
+    [
+     14.05,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_check_op",
+   "to": "gw_merge",
+   "label": "否·缺项",
+   "kind": "sequence",
+   "style": "fan_in_left",
+   "points": [
+    [
+     12.99,
+     5.6
+    ],
+    [
+     13.559999999999999,
+     5.6
+    ],
+    [
+     13.559999999999999,
+     7.6
+    ],
+    [
+     14.05,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_check_fin",
+   "to": "gw_merge",
+   "label": "否·缺项",
+   "kind": "sequence",
+   "style": "fan_in_left",
+   "points": [
+    [
+     12.99,
+     6.6
+    ],
+    [
+     13.639999999999999,
+     6.6
+    ],
+    [
+     13.639999999999999,
+     7.6
+    ],
+    [
+     14.05,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "gw_merge",
+   "to": "t_replenish",
+   "label": "退回招商补充",
+   "kind": "sequence",
+   "style": "up_channel",
+   "points": [
+    [
+     14.43,
+     7.6
+    ],
+    [
+     14.959999999999999,
+     7.6
+    ],
+    [
+     14.959999999999999,
+     1.6
+    ],
+    [
+     14.77,
+     1.6
+    ]
+   ]
+  },
+  {
+   "from": "t_replenish",
+   "to": "s_draft",
+   "label": "重提·状态回待确认",
+   "kind": "sequence",
+   "style": "loop_below",
+   "points": [
+    [
+     13.71,
+     1.6
+    ],
+    [
+     12.08,
+     1.6
+    ],
+    [
+     12.08,
+     8.34
+    ],
+    [
+     5.6,
+     8.34
+    ],
+    [
+     5.6,
+     7.89
+    ]
+   ]
+  },
+  {
+   "from": "gw_join",
+   "to": "s_record",
+   "label": "4 路齐全",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     17.31,
+     7.6
+    ],
+    [
+     18.029999999999998,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "s_record",
+   "to": "s_owner",
+   "label": "状态=已完成",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     19.09,
+     7.6
+    ],
+    [
+     19.47,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "s_owner",
+   "to": "timer_3d",
+   "label": "计算 T-3",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     20.53,
+     7.6
+    ],
+    [
+     21.279999999999998,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "timer_3d",
+   "to": "t_remind",
+   "label": "到期触发",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     21.599999999999998,
+     7.6
+    ],
+    [
+     22.349999999999998,
+     7.6
+    ]
+   ]
+  },
+  {
+   "from": "t_remind",
+   "to": "end",
+   "label": "提醒已送达",
+   "kind": "sequence",
+   "style": "lr",
+   "points": [
+    [
+     23.41,
+     7.6
+    ],
+    [
+     23.599999999999998,
+     7.6
+    ],
+    [
+     23.599999999999998,
+     3.6
+    ],
+    [
+     24.159999999999997,
+     3.6
+    ]
+   ]
+  }
+ ],
+ "counts": {
+  "lanes": 7,
+  "nodes": 26,
+  "edges": 33,
+  "parallel_gateways": 2,
+  "exclusive_gateways": 6,
+  "timer_events": 2
+ }
+}

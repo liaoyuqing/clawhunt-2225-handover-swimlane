@@ -1,0 +1,521 @@
+# 签约后内部交接流程 · 单一事实源（图与文档均由本文件生成）
+meta:
+  order_id: 2225
+  code: S1-BP-011
+  title: 签约后内部交接流程泳道图
+  version: v1.0
+  start_event: 合同签署完成
+  end_state: 四方确认完成，会员经理成为该会员企业的主责人，招商保留只读权限
+  status_field: 交接单状态
+  working_day: 1 个工作日按 8 工作小时计，节假日顺延
+  revision_sources:
+    - ref: 工单 2225 需求原文（problem.description）
+      kind: 需求
+      applied: true
+    - ref: 核心团队访谈纪要 / SOP 卡片
+      kind: 访谈
+      applied: false
+      note: 本单未随单提供；收到后按 revisions 逐条覆盖并在 docs/修订记录.md 标注来源与日期
+
+lanes:
+  - id: sales
+    name: 招商
+    actor: 招商业务员
+    duty: 发起交接单、补齐缺项、保留只读权限
+  - id: sales_lead
+    name: 招商主管
+    actor: 招商主管
+    duty: 接收超时提醒、催办并承担超时责任
+  - id: member_manager
+    name: 会员经理
+    actor: 会员经理
+    duty: 确认接收并成为主责人、维护客户档案
+  - id: front_desk
+    name: 前台
+    actor: 前台
+    duty: 确认接待、门禁与访客信息可执行
+  - id: operations
+    name: 运营
+    actor: 运营专员
+    duty: 确认场地、设施与入驻排期可执行
+  - id: finance
+    name: 财务
+    actor: 财务专员
+    duty: 确认金额、账期、押金与开票信息
+  - id: platform
+    name: 会员空间平台
+    actor: 系统（工作流引擎）
+    duty: 校验字段、驱动网关、记录状态与完成时间、定时提醒
+
+nodes:
+  - id: start
+    type: start_event
+    lane: sales
+    col: 0
+    label: 合同签署完成
+    output: 交接计时 T+0 开始；合同与特殊承诺原件归档
+    note: 起点事件。签约当日记为第 0 个工作日
+
+  - id: t_initiate
+    type: user_task
+    lane: sales
+    col: 1
+    label: 发起交接单
+    sla: 签约后 24 小时内
+    input: 已签署合同、报价单、折扣审批单
+    output: 交接单（草稿），17 个字段
+    state: 无 -> 草稿
+    branch: 超过 24 小时未发起：平台每日 10:00 推送未发起清单给招商主管
+    note: 所有口头承诺必须逐条写入「特殊承诺」字段，不允许只写「按沟通执行」
+
+  - id: s_draft
+    type: service_task
+    lane: platform
+    col: 2
+    label: "生成交接单\n并校验字段"
+    input: 招商提交的表单快照
+    output: 校验结果（缺项清单 / 通过）
+    state: 草稿
+    note: 校验 12 个必填字段、金额与折扣一致性、入驻日期不早于合同起始日
+
+  - id: gw_fields
+    type: exclusive_gateway
+    lane: platform
+    col: 3
+    label: 必填项齐全？
+    note: 排他网关：是/否 二选一，不允许两路同时成立
+
+  - id: t_fill
+    type: user_task
+    lane: sales
+    col: 3
+    label: 补齐缺失字段
+    sla: 退回后 1 个工作日内
+    input: 平台缺项清单
+    output: 补齐后的草稿
+    state: 草稿
+    branch: 连续 2 次校验不通过：升级招商主管人工核对
+
+  - id: s_submit
+    type: service_task
+    lane: platform
+    col: 4
+    label: 提交交接单
+    input: 校验通过的草稿
+    output: 四方待办任务 + 1 个工作日确认计时
+    state: 草稿 -> 待确认
+    note: 提交即锁定字段；需修改须走退回流程
+
+  - id: gw_fork
+    type: parallel_gateway
+    lane: platform
+    col: 5
+    label: 并行网关·四方同时接收
+    note: 并行网关（fork）：一次性产生 4 个待办，四份检查清单互不阻塞
+
+  - id: t_confirm_mm
+    type: user_task
+    lane: member_manager
+    col: 6
+    label: 会员经理确认接收
+    sla: 1 个工作日
+    party: 会员经理
+    checklist_ref: member_manager
+    input: 交接单 + 会员经理检查清单（6 项）
+    output: 确认结论（齐全 / 缺项清单）
+    state: 待确认 -> 部分确认
+
+  - id: t_confirm_fd
+    type: user_task
+    lane: front_desk
+    col: 6
+    label: 前台确认接收
+    sla: 1 个工作日
+    party: 前台
+    checklist_ref: front_desk
+    input: 交接单 + 前台检查清单（6 项）
+    output: 确认结论（齐全 / 缺项清单）
+    state: 待确认 -> 部分确认
+
+  - id: t_confirm_op
+    type: user_task
+    lane: operations
+    col: 6
+    label: 运营确认接收
+    sla: 1 个工作日
+    party: 运营
+    checklist_ref: operations
+    input: 交接单 + 运营检查清单（6 项）
+    output: 确认结论（齐全 / 缺项清单）
+    state: 待确认 -> 部分确认
+
+  - id: t_confirm_fin
+    type: user_task
+    lane: finance
+    col: 6
+    label: 财务确认接收
+    sla: 1 个工作日
+    party: 财务
+    checklist_ref: finance
+    input: 交接单 + 财务检查清单（6 项）
+    output: 确认结论（齐全 / 缺项清单）
+    state: 待确认 -> 部分确认
+
+  - id: gw_check_mm
+    type: exclusive_gateway
+    lane: member_manager
+    col: 7
+    label: 检查清单齐全？
+    party: 会员经理
+    note: 每方独立排他网关；任一方为「否」即触发退回，不必等其他三方
+
+  - id: gw_check_fd
+    type: exclusive_gateway
+    lane: front_desk
+    col: 7
+    label: 检查清单齐全？
+    party: 前台
+    note: 同上
+
+  - id: gw_check_op
+    type: exclusive_gateway
+    lane: operations
+    col: 7
+    label: 检查清单齐全？
+    party: 运营
+    note: 同上
+
+  - id: gw_check_fin
+    type: exclusive_gateway
+    lane: finance
+    col: 7
+    label: 检查清单齐全？
+    party: 财务
+    note: 同上
+
+  - id: timer_sla
+    type: boundary_timer
+    lane: sales_lead
+    col: 7
+    label: 定时事件·1 个工作日
+    sla: PT1B（8 工作小时）
+    attached_to: [t_confirm_mm, t_confirm_fd, t_confirm_op, t_confirm_fin]
+    note: 非中断边界定时事件；只发提醒与记超时，不改变交接单状态、不撤销待办
+
+  - id: gw_merge
+    type: exclusive_gateway
+    lane: platform
+    col: 8
+    label: 排他网关·任一方缺项
+    note: 排他网关（merge）：4 路缺项先到先退，只走一条退回路径
+
+  - id: t_replenish
+    type: user_task
+    lane: sales
+    col: 8
+    label: 退回补充并重提
+    sla: 1 个工作日内
+    input: 缺项清单（含提出方与提出时间）
+    output: 补齐后的交接单（沿原单重提，不新建单）
+    state: 待确认/部分确认 -> 已退回 -> 待确认
+    branch: 客户侧原因无法补齐：招商主管确认后挂起，交接单保持「已退回」并每日提醒
+
+  - id: t_timeout
+    type: user_task
+    lane: sales_lead
+    col: 8
+    label: 超时提醒招商主管
+    input: 定时事件触发通知（含超时方与已等待时长）
+    output: 催办动作与超时记录
+    note: 定时事件指向本岗位；超时不停表、不阻断确认
+
+  - id: s_log_timeout
+    type: service_task
+    lane: platform
+    col: 9
+    label: 记录超时并继续催办
+    terminal: true
+    input: 招商主管催办动作
+    output: 超时台账记录（交接单号、超时方、时长、催办人）
+    note: 非中断分支终点：记录完成后本分支结束，主流程继续等待四方确认
+
+  - id: gw_join
+    type: parallel_gateway
+    lane: platform
+    col: 10
+    label: 并行网关·四方全部确认
+    note: 并行网关（join）：4 路「齐全」全部到达才放行，缺一路即等待
+
+  - id: s_record
+    type: service_task
+    lane: platform
+    col: 11
+    label: 记录交接完成时间
+    input: 4 条确认完成事件
+    output: 交接完成时间戳、四方确认人、确认用时
+    state: 部分确认 -> 已完成
+
+  - id: s_owner
+    type: service_task
+    lane: platform
+    col: 12
+    label: 切换主责人与权限
+    input: 已完成的交接单
+    output: 会员经理 = 主责人；招商 = 只读；审计日志一条
+    note: 主责人切换与完成时间在同一事务内提交，失败则整体回滚
+
+  - id: timer_3d
+    type: timer_event
+    lane: platform
+    col: 13
+    label: 定时事件·入驻日前 3 天
+    sla: T-3 天 09:00
+    note: 依据计划入驻日期计算；入驻日期变更时重算
+
+  - id: t_remind
+    type: service_task
+    lane: platform
+    col: 14
+    label: 推送入驻提醒
+    input: 入驻前 3 天定时事件
+    output: 会员经理与前台各一条待办 + 站内信
+    note: 提醒内容含房间号、入驻日、待办清单
+
+  - id: end
+    type: end_event
+    lane: member_manager
+    col: 15
+    label: 交接完成·会员经理主责
+    note: 终点：所有接收方确认，会员经理成为主责人
+
+edges:
+  - {from: start, to: t_initiate, label: 签约完成}
+  - {from: t_initiate, to: s_draft, label: 提交表单, style: vert}
+  - {from: s_draft, to: gw_fields}
+  - {from: gw_fields, to: s_submit, label: 是·齐全}
+  - {from: gw_fields, to: t_fill, label: 否·缺项, condition: 缺项清单非空}
+  - {from: t_fill, to: s_draft, label: 补齐后重校验, style: loop_left}
+  - {from: s_submit, to: gw_fork, label: 状态=待确认}
+  - {from: gw_fork, to: t_confirm_mm, label: 发放检查清单}
+  - {from: gw_fork, to: t_confirm_fd}
+  - {from: gw_fork, to: t_confirm_op}
+  - {from: gw_fork, to: t_confirm_fin}
+  - {from: t_confirm_mm, to: gw_check_mm}
+  - {from: t_confirm_fd, to: gw_check_fd}
+  - {from: t_confirm_op, to: gw_check_op}
+  - {from: t_confirm_fin, to: gw_check_fin}
+  # 四方确认任务共用同一个 1 个工作日的计时口径：timer_sla.attached_to 列出四个任务，
+  # 图上只画一条关联线（同一竖线上叠四条虚线不可读）。删其一必同步删 attached_to。
+  - {from: t_confirm_mm, to: timer_sla, kind: association, label: 四方共用 1 个工作日}
+  - {from: timer_sla, to: t_timeout, label: 超时触发}
+  - {from: t_timeout, to: s_log_timeout, label: 催办并记录, style: vert, label_at: [15.34, 2.72]}
+  - {from: gw_check_mm, to: gw_join, label: 是·齐全, style: fan_in_left}
+  - {from: gw_check_fd, to: gw_join, label: 是·齐全, style: fan_in_left}
+  - {from: gw_check_op, to: gw_join, label: 是·齐全, style: fan_in_left}
+  - {from: gw_check_fin, to: gw_join, label: 是·齐全, style: fan_in_left}
+  - {from: gw_check_mm, to: gw_merge, label: 否·缺项, style: fan_in_left}
+  - {from: gw_check_fd, to: gw_merge, label: 否·缺项, style: fan_in_left}
+  - {from: gw_check_op, to: gw_merge, label: 否·缺项, style: fan_in_left}
+  - {from: gw_check_fin, to: gw_merge, label: 否·缺项, style: fan_in_left}
+  - {from: gw_merge, to: t_replenish, label: 退回招商补充, style: up_channel}
+  - {from: t_replenish, to: s_draft, label: 重提·状态回待确认, style: loop_below, ch_col: 6}
+  - {from: gw_join, to: s_record, label: 4 路齐全}
+  - {from: s_record, to: s_owner, label: 状态=已完成}
+  - {from: s_owner, to: timer_3d, label: 计算 T-3}
+  - {from: timer_3d, to: t_remind, label: 到期触发}
+  - {from: t_remind, to: end, label: 提醒已送达}
+
+# 交接单字段清单（AC2：>= 10 个字段，且含特殊承诺）
+fields:
+  - id: enterprise_profile
+    name: 企业基本信息
+    required: true
+    dtype: 文本
+    rule: 企业全称、简称、行业、规模；主体名称须与合同签约主体完全一致
+    source: 合同 / CRM 企业档案
+  - id: contact_primary
+    name: 主要联系人
+    required: true
+    dtype: 联系人（姓名/职务/手机/邮箱）
+    rule: 姓名、职务、手机、邮箱四项齐全；手机号做格式校验
+    source: 招商填写
+  - id: admin_account
+    name: 企业管理员
+    required: true
+    dtype: 账号（手机号 + 授权范围）
+    rule: 至少 1 名；授权范围含报修、会议室预约、访客邀请
+    source: 招商填写，平台开通
+  - id: contract_no
+    name: 合同编号与签署日期
+    required: true
+    dtype: 文本 + 日期
+    rule: 与合同管理系统编号一致；签署日期决定 24 小时交接时限
+    source: 合同系统
+  - id: contract_term
+    name: 合同期限
+    required: true
+    dtype: 日期区间
+    rule: 起止日期 + 续约提醒日（到期前 60 天）
+    source: 合同
+  - id: space_unit
+    name: 房间或工位
+    required: true
+    dtype: 楼栋-楼层-房号 / 工位编号
+    rule: 须与运营排期锁定的房源一致；一处房源只允许一张在途交接单
+    source: 合同 + 运营排期
+  - id: billing_mode
+    name: 计费方式
+    required: true
+    dtype: 枚举（按工位 / 按房间 / 按面积）
+    rule: 含服务费口径与递增条款；枚举值必须落在财务计费模板支持的取值内
+    source: 合同
+  - id: amount_discount
+    name: 金额与折扣
+    required: true
+    dtype: 整数（单位：分）+ 审批单号
+    rule: 金额一律以分存整数；折扣必须能追到审批单号，无单号不得提交
+    source: 报价单 + 折扣审批单
+  - id: payment_plan
+    name: 付款计划
+    required: true
+    dtype: 分期列表（期次/账期/金额/押金）
+    rule: 各期金额之和 = 合同总额；押金单列；与财务应收模板字段一一对应
+    source: 合同
+  - id: rent_free
+    name: 免租期
+    required: false
+    dtype: 日期区间 + 免租范围
+    rule: 无免租期须显式填「无」，不允许留空；免租期不得超出合同期限
+    source: 合同补充条款
+  - id: special_commitment
+    name: 特殊承诺
+    required: true
+    dtype: 明细列表（内容/承诺人/兑现日期/责任人/证据）
+    rule: 所有口头承诺必须逐条落字，一条一行；为空须显式勾选「无特殊承诺」并留痕；不允许写「按沟通执行」
+    source: 招商填写（口头承诺唯一落点）
+  - id: move_in_date
+    name: 计划入驻日期
+    required: true
+    dtype: 日期
+    rule: 不早于合同起始日；该字段触发「入驻日前 3 天」定时提醒
+    source: 合同 / 客户确认
+  - id: invoice_info
+    name: 开票信息
+    required: true
+    dtype: 文本（抬头/税号/地址电话/开户行账号/开票类型）
+    rule: 五要素齐全；纳税人识别号长度与税号校验规则一致
+    source: 客户提供
+  - id: preferences
+    name: 客户偏好与注意事项
+    required: false
+    dtype: 多行文本 + 标签
+    rule: 访客接待、门禁、噪音、宠物、装修偏好；敏感信息脱敏后录入
+    source: 招商填写
+  - id: initiator
+    name: 发起人与发起时间
+    required: true
+    dtype: 系统字段
+    rule: 系统自动记录；发起时间距合同签署时间须不超过 24 小时
+    source: 平台
+  - id: attachments
+    name: 附件清单
+    required: true
+    dtype: 文件列表
+    rule: 合同扫描件、报价单、折扣审批单三件齐备；单文件不超过 20MB
+    source: 招商上传
+  - id: crm_deal
+    name: 关联商机编号
+    required: false
+    dtype: 系统字段
+    rule: 写入 CRM 商机编号，用于签约到入驻的链路溯源
+    source: 平台
+
+# 四方接收检查清单（AC3：每方 >= 5 项）
+checklists:
+  - id: member_manager
+    name: 会员经理
+    items:
+      - {id: mm_01, item: 合同关键条款与交接单一致, rule: 期限、房号、计费方式、付款计划、免租期五项逐条比对，允许 0 处差异, on_fail: 缺项或数值不符即退回招商}
+      - {id: mm_02, item: 特殊承诺逐条可追溯, rule: 每条承诺均有承诺人、兑现日期、责任人、证据链接, on_fail: 出现「按沟通执行」等模糊表述即退回}
+      - {id: mm_03, item: 企业管理员账号已开通, rule: 管理员可登录并看到本企业档案, on_fail: 缺账号补建后再确认}
+      - {id: mm_04, item: 客户偏好与注意事项已入档, rule: 会员档案的偏好标签与交接单一致, on_fail: 补录后确认}
+      - {id: mm_05, item: 入驻日期与房源可用性无冲突, rule: 与运营排期表比对，同一房源无重叠占用, on_fail: 与运营协商改期或换房}
+      - {id: mm_06, item: 主责人可切换且招商只读, rule: 权限矩阵中会员经理为主责人、招商为只读, on_fail: 提权配置缺陷单}
+  - id: front_desk
+    name: 前台
+    items:
+      - {id: fd_01, item: 企业访客登记卡片已建立, rule: 企业名称、楼层、联系人可在访客系统检索到, on_fail: 建卡后确认}
+      - {id: fd_02, item: 授权访客名单已录入, rule: 名单人数与客户提供一致，含有效期, on_fail: 补齐名单}
+      - {id: fd_03, item: 门禁卡数量与合同一致, rule: 制卡数与合同约定的工位/房间人数字段匹配, on_fail: 缺卡报运营制卡}
+      - {id: fd_04, item: 快递与信件代收方式已确认, rule: 代收点、通知渠道、领取时间三项已确认, on_fail: 补充确认记录}
+      - {id: fd_05, item: 前台服务口径已告知客户, rule: 接待时间、会议室预约入口、访客引导话术已送达, on_fail: 补发告知}
+      - {id: fd_06, item: 入驻当日接待安排已排班, rule: 入驻日当班人员在排班表内，且有备用人员, on_fail: 调整排班后确认}
+  - id: operations
+    name: 运营
+    items:
+      - {id: op_01, item: 房源已锁定并完成保洁与设施检查, rule: 房源状态为已锁定，保洁与设施检查单均已完成, on_fail: 补做检查}
+      - {id: op_02, item: 门禁、网络、水电、空调开通单已建, rule: 4 类工单均已创建且有预计完成时间, on_fail: 补建工单}
+      - {id: op_03, item: 家具与钥匙清单已核对, rule: 清单数量与合同房源配置表一致, on_fail: 差异报修或补配}
+      - {id: op_04, item: 入驻日场地排期无冲突, rule: 入驻日该楼层无大型活动占用, on_fail: 调整活动或改期}
+      - {id: op_05, item: 装修或改造需求已评估, rule: 有需求时给出工期与费用，无需求时标注无, on_fail: 补评估}
+      - {id: op_06, item: 安全与消防告知已签收, rule: 客户签收记录可查, on_fail: 补签收}
+  - id: finance
+    name: 财务
+    items:
+      - {id: fi_01, item: 合同金额与折扣可追溯, rule: 金额（分）与审批单金额一致，折扣有审批单号, on_fail: 无审批单号即退回}
+      - {id: fi_02, item: 付款计划已生成应收, rule: 应收计划期数、金额、账期与交接单一致, on_fail: 重生成后确认}
+      - {id: fi_03, item: 押金与首期款状态明确, rule: 已到账或已挂账，二者必居其一并有凭证, on_fail: 补凭证}
+      - {id: fi_04, item: 免租期已生效于计费规则, rule: 计费引擎试算首期账单金额为 0, on_fail: 修正计费规则}
+      - {id: fi_05, item: 开票信息完整且可用于开票, rule: 五要素齐全，抬头与合同主体一致, on_fail: 退回补全}
+      - {id: fi_06, item: 特殊承诺涉及减免的已做价格影响评估, rule: 每条减免类承诺有金额影响与审批记录, on_fail: 补评估}
+
+# 交接单状态枚举（AC4：5 个状态）
+statuses:
+  - code: draft
+    name: 草稿
+    meaning: 招商已创建但未提交，字段可自由编辑
+    enter: 招商新建交接单 / 校验退回后招商编辑
+    leave: 校验通过并提交则转为待确认
+    actions: [编辑, 提交, 删除]
+    notify: 无
+  - code: pending
+    name: 待确认
+    meaning: 已提交，四方均未确认
+    enter: 提交成功
+    leave: 任一方确认则转部分确认；任一方退回则转已退回
+    actions: [查看, 催办, 退回]
+    notify: 四方各一条待办；启动 1 个工作日定时事件
+  - code: partially_confirmed
+    name: 部分确认
+    meaning: 1 至 3 方已确认，且无任何退回
+    enter: 首方确认完成
+    leave: 四方全部确认则转已完成；任一未确认方退回则转已退回
+    actions: [查看, 催办, 退回]
+    notify: 未确认方每日提醒一次；已确认方转只读
+  - code: returned
+    name: 已退回
+    meaning: 至少一方提出缺项，退回招商补充
+    enter: 任一检查清单判定为不齐全
+    leave: 招商补齐并重提则转回待确认
+    actions: [编辑, 重提, 挂起]
+    notify: 招商待办 + 已确认方知会
+  - code: completed
+    name: 已完成
+    meaning: 四方全部确认，会员经理成为主责人
+    enter: 并行网关四路齐全到达
+    leave: 终态（如需变更走新交接单）
+    actions: [查看, 导出]
+    notify: 会员经理与前台收到入驻前 3 天提醒
+
+transitions:
+  - {from: draft, to: pending, trigger: 校验通过并提交, actor: 招商}
+  - {from: draft, to: draft, trigger: 校验不通过退回补齐, actor: 平台}
+  - {from: pending, to: partially_confirmed, trigger: 任一方确认齐全, actor: 四方}
+  - {from: pending, to: returned, trigger: 任一方提交缺项, actor: 四方}
+  - {from: partially_confirmed, to: partially_confirmed, trigger: 其余方陆续确认但未满 4 方, actor: 四方}
+  - {from: partially_confirmed, to: completed, trigger: 第 4 方确认齐全, actor: 平台}
+  - {from: partially_confirmed, to: returned, trigger: 未确认方提交缺项, actor: 四方}
+  - {from: returned, to: pending, trigger: 招商补齐并重提, actor: 招商}
+  - {from: returned, to: returned, trigger: 招商确认客户侧原因挂起, actor: 招商主管}
+
+revisions: []
